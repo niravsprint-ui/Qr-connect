@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0d6efd">
+    <title>QR Connect - सुरक्षित चॅट व व्हिडिओ</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            padding: 14px;
+            display: flex;
+            justify-content: center;
+        }
+        .app-shell {
+            width: 100%;
+            max-width: 540px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .app-header {
+            background: linear-gradient(135deg, #0d6efd, #0a58ca);
+            color: #ffffff;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .logo-badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .brand-title { font-size: 17px; font-weight: 700; }
+        .brand-sub { font-size: 11px; opacity: 0.9; }
+        .header-right { display: flex; align-items: center; gap: 8px; }
+        .timer-badge {
+            background: rgba(255,255,255,0.18);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .btn-video-top {
+            background: #198754;
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .app-body { padding: 16px; text-align: center; }
+        #qrcode { display: flex; justify-content: center; margin: 14px 0; }
+        .pin-box {
+            background: #fff8e6;
+            border: 1px solid #ffd24c;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .setup-row {
+            margin: 12px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        select, input[type="text"], input[type="password"] {
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        #video-panel {
+            background: #111827;
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 12px;
+        }
+        .video-grid { display: flex; gap: 8px; justify-content: center; }
+        video {
+            width: 48%;
+            height: 160px;
+            object-fit: cover;
+            background: #000;
+            border-radius: 8px;
+        }
+        .btn-end-video {
+            background: #f59e0b;
+            color: #111827;
+            padding: 7px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        #chat-box {
+            height: 250px;
+            border: 1px solid #dce2e8;
+            border-radius: 10px;
+            padding: 10px;
+            overflow-y: auto;
+            text-align: left;
+            background: #f8fafc;
+            margin-bottom: 10px;
+        }
+        .msg-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 7px 10px;
+            margin-bottom: 7px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .msg-del-btn {
+            background: transparent;
+            color: #dc3545;
+            padding: 2px 6px;
+            font-size: 13px;
+        }
+
+        .chat-controls { display: flex; gap: 8px; }
+        .chat-controls input { flex: 1; }
+        button { cursor: pointer; font-weight: 700; border: none; border-radius: 8px; }
+        .btn-primary { background: #0d6efd; color: #fff; padding: 10px 15px; }
+        .btn-success { background: #198754; color: #fff; padding: 11px 18px; }
+        .btn-remove {
+            background: #dc3545;
+            color: #fff;
+            width: 100%;
+            padding: 11px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .install-box {
+            margin-top: 14px;
+            background: #f1f5f9;
+            color: #334155;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            text-align: left;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div class="app-header">
+        <div class="brand">
+            <div class="logo-badge" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="#0d6efd" stroke-width="2.2"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="#0d6efd" stroke-width="2.2"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="#0d6efd" stroke-width="2.2"/>
+                    <circle cx="17.5" cy="17.5" r="3.5" fill="#198754"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title">QR Connect</div>
+                <div class="brand-sub">कोड-लॉक्ड चॅट व व्हिडिओ</div>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <span id="timer-display" class="timer-badge hidden">⏱️ --:--</span>
+            <button id="top-video-btn" class="btn-video-top hidden" onclick="startTwoWayVideo()">📹 व्हिडिओ कॉल</button>
+        </div>
+    </div>
+
+    <div class="app-body">
+        <!-- १. रूम आणि टाइम सेट करणे -->
+        <div id="setup-section">
+            <h3>नवीन रूम व वेळ सेट करा</h3>
+            <p style="color:#475569; font-size:13px;">
+                रूमची वेळ निवडा. तयार झालेला QR आणि ४ अंकी कोड ज्याला द्याल तोच अ‍ॅप उघडून जोडला जाईल.
+            </p>
+            <div class="setup-row">
+                <label for="duration-select"><strong>वेळ (Timer):</strong></label>
+                <select id="duration-select">
+                    <option value="5">5 मिनिटे</option>
+                    <option value="10" selected>10 मिनिटे</option>
+                    <option value="15">15 मिनिटे</option>
+                    <option value="30">30 मिनिटे</option>
+                    <option value="60">60 मिनिटे</option>
+                </select>
+            </div>
+            <button class="btn-success" onclick="createRoomWithTimer()">QR कोड आणि कोड तयार करा</button>
+
+            <div class="install-box">
+                📲 <strong>अ‍ॅप इन्स्टॉल कसे करायचे?</strong><br>
+                लिंक उघडल्यावर Chrome च्या <strong>⋮ (तीन टिंब)</strong> वर जाऊन <strong>"Install app"</strong> किंवा <strong>"Add to Home screen"</strong> निवडा. इन्स्टॉल केल्यावर अ‍ॅप उघडल्यावर कोड टाकावा लागेल.
+            </div>
+        </div>
+
+        <!-- २. QR कोड व सिक्रेट कोड -->
+        <div id="qr-section" class="hidden">
+            <p>समोरच्या व्यक्तीला हा QR कोड स्कॅन करायला सांगा आणि खालील कोड सांगा:</p>
+            <div id="qrcode"></div>
+            <div class="pin-box">
+                <strong>अ‍ॅप उघडण्याचा कोड:</strong>
+                <span id="display-pin" style="font-size:22px; color:#b45309; letter-spacing:3px;"></span>
+            </div>
+            <p style="color:#198754; font-weight:700;">कनेक्शनची वाट पाहत आहे...</p>
+        </div>
+
+        <!-- ३. कोड पडताळणी (अ‍ॅप उघडल्यावर / QR स्कॅन केल्यावर) -->
+        <div id="pin-verify-section" class="hidden">
+            <h3>कोड टाकून अ‍ॅप रूम उघडा</h3>
+            <p style="font-size:13px; color:#475569;">योग्य ४ अंकी कोड टाकल्याशिवाय चॅट/व्हिडिओ उघडणार नाही.</p>
+            <input type="password" id="enter-pin-input" maxlength="4" placeholder="4 अंकी कोड" style="width:160px; text-align:center; letter-spacing:4px;">
+            <br><br>
+            <button class="btn-success" onclick="verifyAndOpenRoom()">कोड तपासा आणि उघडा</button>
+        </div>
+
+        <!-- ४. चॅट व व्हिडिओ कॉल -->
+        <div id="main-chat-section" class="hidden">
+            <div id="video-panel" class="hidden">
+                <div class="video-grid">
+                    <video id="local-video" autoplay muted playsinline></video>
+                    <video id="remote-video" autoplay playsinline></video>
+                </div>
+                <div style="color:#e5e7eb; font-size:12px; margin-top:5px;">दोन्ही बाजूंनी व्हिडिओ आणि आवाज सुरू आहे</div>
+                <button class="btn-end-video" onclick="stopVideoOnly()">व्हिडिओ बंद करा</button>
+            </div>
+
+            <div id="chat-box"></div>
+
+            <div class="chat-controls">
+                <input type="text" id="msg-input" placeholder="मेसेज टाइप करा..." onkeydown="if(event.key==='Enter') sendMessage()">
+                <button class="btn-primary" onclick="sendMessage()">पाठवा</button>
+            </div>
+
+            <button class="btn-remove" onclick="removeAllData()">🗑️ सर्व चॅट आणि कनेक्शन रिमूव्ह करा</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function setupPWA() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 192;
+        canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0d6efd';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 192, 192, 36);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(36, 36, 48, 48);
+        ctx.fillRect(108, 36, 48, 48);
+        ctx.fillRect(36, 108, 48, 48);
+
+        ctx.fillStyle = '#198754';
+        ctx.beginPath();
+        ctx.arc(132, 132, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        const iconUrl = canvas.toDataURL('image/png');
+        const linkIcon = document.createElement('link');
+        linkIcon.rel = 'icon';
+        linkIcon.href = iconUrl;
+        document.head.appendChild(linkIcon);
+
+        const manifest = {
+            name: "QR Connect",
+            short_name: "QR Connect",
+            start_url: window.location.pathname,
+            display: "standalone",
+            background_color: "#eef2f7",
+            theme_color: "#0d6efd",
+            icons: [{ src: iconUrl, sizes: "192x192", type: "image/png" }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(blob);
+        document.head.appendChild(manifestLink);
+    })();
+
+    let peer = null;
+    let conn = null;
+    let localStream = null;
+    let activeCall = null;
+    let roomPin = null;
+    let pendingHostId = null;
+    let remotePeerId = null;
+    let countdownInterval = null;
+    let remainingSeconds = 0;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomIdFromUrl = urlParams.get('room');
+
+    if (roomIdFromUrl) {
+        pendingHostId = roomIdFromUrl;
+        document.getElementById('setup-section').classList.add('hidden');
+        document.getElementById('pin-verify-section').classList.remove('hidden');
+    }
+
+    function createRoomWithTimer() {
+        const minutes = parseInt(document.getElementById('duration-select').value, 10) || 10;
+        remainingSeconds = minutes * 60;
+        roomPin = Math.floor(1000 + Math.random() * 9000).toString();
+
+        document.getElementById('setup-section').classList.add('hidden');
+        document.getElementById('qr-section').classList.remove('hidden');
+        document.getElementById('display-pin').innerText = roomPin;
+
+        peer = new Peer();
+
+        peer.on('open', (id) => {
+            const joinUrl = ${window.location.origin}${window.location.pathname}?room=${id};
+            new QRCode(document.getElementById("qrcode"), {
+                text: joinUrl,
+                width: 185,
+                height: 185
+            });
+        });
+
+        peer.on('connection', (connection) => {
+            connection.on('data', (payload) => {
+                if (payload && payload.type === 'auth') {
+                    if (payload.pin === roomPin) {
+                        conn = connection;
+                        remotePeerId = connection.peer;
+                        conn.send({ type: 'auth_ok', seconds: remainingSeconds });
+                        openChatRoom(remainingSeconds);
+                    } else {
+                        connection.send({ type: 'auth_fail' });
+                        setTimeout(() => connection.close(), 350);
+                    }
+                }
+            });
+        });
+
+        peer.on('call', (call) => {
+            answerTwoWayCall(call);
+        });
+    }
+
+    function verifyAndOpenRoom() {
+        const enteredPin = document.getElementById('enter-pin-input').value.trim();
+        if (enteredPin.length !== 4) {
+            alert("कृपया ४ अंकी कोड टाका.");
+            return;
+        }
+
+        peer = new Peer();
+        peer.on('open', () => {
+            conn = peer.connect(pendingHostId);
+            remotePeerId = pendingHostId;
+
+            conn.on('open', () => {
+                conn.send({ type: 'auth', pin: enteredPin });
+            });
+
+            conn.on('data', (payload) => {
+                if (payload && payload.type === 'auth_ok') {
+                    document.getElementById('pin-verify-section').classList.add('hidden');
+                    openChatRoom(payload.seconds || 600);
+                } else if (payload && payload.type === 'auth_fail') {
+                    alert("चुकीचा कोड! हा रूम उघडता येणार नाही.");
+                    location.reload();
+                }
+            });
+        });
+
+        peer.on('call', (call) => {
+            answerTwoWayCall(call);
+        });
+    }
+
+    function openChatRoom(seconds) {
+        document.getElementById('qr-section').classList.add('hidden');
+        document.getElementById('main-chat-section').classList.remove('hidden');
+        document.getElementById('top-video-btn').classList.remove('hidden');
+        startTimer(seconds);
+        setupChatEvents();
+    }
+
+    function startTimer(seconds) {
+        clearInterval(countdownInterval);
+        remainingSeconds = seconds;
+        const badge = document.getElementById('timer-display');
+        badge.classList.remove('hidden');
+
+        function tick() {
+            const mins = Math.floor(remainingSeconds / 60);
+            const secs = remainingSeconds % 60;
+            badge.innerText = ⏱️ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')};
+            if (remainingSeconds <= 0) {
+                clearInterval(countdownInterval);
+                cleanupAndReset("सेट केलेली वेळ संपली! रूम व चॅट आपोआप रिमूव्ह केले गेले आहे.");
+            }
+            remainingSeconds--;
+        }
+        tick();
+        countdownInterval = setInterval(tick, 1000);
+    }
+
+    // दोन्ही बाजूंनी व्हिडिओ आणि आवाज (Audio + Video)
+    function startTwoWayVideo() {
+        if (!peer || !remotePeerId) {
+            alert("आधी समोरच्या व्यक्तीसोबत कनेक्शन जोडलेले असणे आवश्यक आहे.");
+            return;
+        }
+        document.getElementById('video-panel').classList.remove('hidden');
+        navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then((stream) => {
+            localStream = stream;
+            document.getElementById('local-video').srcObject = stream;
+
+            const call = peer.call(remotePeerId, stream);
+            activeCall = call;
+            call.on('stream', (remoteStream) => {
+                const remoteVid = document.getElementById('remote-video');
+                remoteVid.muted = false;
+                remoteVid.srcObject = remoteStream;
+            });
+        }).catch(() => {
+            alert("व्हिडिओ आणि आवाजासाठी कॅमेरा व माईकची परवानगी (Allow) द्या.");
+        });
+    }
+
+    function answerTwoWayCall(call) {
+        activeCall = call;
+        document.getElementById('video-panel').classList.remove('hidden');
+        navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then((stream) => {
+            localStream = stream;
+            document.getElementById('local-video').srcObject = stream;
+            call.answer(stream);
+            call.on('stream', (remoteStream) => {
+                const remoteVid = document.getElementById('remote-video');
+                remoteVid.muted = false;
+                remoteVid.srcObject = remoteStream;
+            });
+        }).catch(() => {
+            alert("कॅमेरा किंवा माईकची परवानगी द्या.");
+        });
+    }
+
+    function stopVideoOnly() {
+        if (localStream) {
+            localStream.getTracks().forEach(track => track.stop());
+            localStream = null;
+        }
+        if (activeCall) {
+            try { activeCall.close(); } catch (e) {}
+            activeCall = null;
+        }
+        document.getElementById('local-video').srcObject = null;
+        document.getElementById('remote-video').srcObject = null;
+        document.getElementById('video-panel').classList.add('hidden');
+    }
+
+    function setupChatEvents() {
+        conn.on('data', (payload) => {
+            if (!payload) return;
+            if (payload.type === 'msg') {
+                appendMessage(payload.id, "समोरची व्यक्ती", payload.text);
+            } else if (payload.type === 'del_msg') {
+                const el = document.getElementById('msg-' + payload.id);
+                if (el) el.remove();
+            } else if (payload.type === 'room_closed') {
+                cleanupAndReset("कनेक्शन बंद करून सर्व चॅट रिमूव्ह केला गेला आहे.");
+            }
+        });
+
+        conn.on('close', () => {
+            cleanupAndReset("कनेक्शन बंद झाले आहे.");
+        });
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('msg-input');
+        const text = input.value.trim();
+        if (text && conn && conn.open) {
+            const msgId = 'm_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+            conn.send({ type: 'msg', id: msgId, text });
+            appendMessage(msgId, "तुम्ही", text);
+            input.value = '';
+        }
+    }
+
+    function appendMessage(msgId, sender, text) {
+        const box = document.getElementById('chat-box');
+        const div = document.createElement('div');
+        div.className = 'msg-item';
+        div.id = 'msg-' + msgId;
+
+        const textSpan = document.createElement('span');
+        textSpan.innerHTML = <strong>${sender}:</strong> ${escapeHtml(text)};
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'msg-del-btn';
+        delBtn.title = "हा मेसेज डिलीट करा";
+        delBtn.innerText = "🗑️";
+        delBtn.onclick = () => deleteSingleMessage(msgId);
+
+        div.appendChild(textSpan);
+        div.appendChild(delBtn);
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function deleteSingleMessage(msgId) {
+        const el = document.getElementById('msg-' + msgId);
+        if (el) el.remove();
+        if (conn && conn.open) {
+            try { conn.send({ type: 'del_msg', id: msgId }); } catch (e) {}
+        }
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (m) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+    }
+
+    function removeAllData() {
+        if (conn && conn.open) {
+            try { conn.send({ type: 'room_closed' }); } catch (e) {}
+        }
+        cleanupAndReset("सर्व चॅट आणि कनेक्शन रिमूव्ह केले गेले आहे!");
+    }
+
+    function cleanupAndReset(message) {
+        clearInterval(countdownInterval);
+        stopVideoOnly();
+        if (conn) {
+            try { conn.close(); } catch (e) {}
+            conn = null;
+        }
+        if (peer) {
+            try { peer.destroy(); } catch (e) {}
+            peer = null;
+        }
+        document.getElementById('chat-box').innerHTML = '';
+        alert(message);
+        window.location.href = window.location.pathname;
+    }
+</script>
+
+</body>
+</html>
