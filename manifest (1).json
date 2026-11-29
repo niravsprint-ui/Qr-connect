@@ -1,0 +1,12 @@
+{
+  "background_color": "#000000",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Qr Connect",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Qr Connect",
+  "start_url": "/",
+  "theme_color": "#09b135",
+  "description": "Qr connect App"
+}
