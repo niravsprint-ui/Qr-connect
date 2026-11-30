@@ -4,9 +4,9 @@
   "display": "standalone",
   "name": "Qr Connect",
   "orientation": "any",
-  "scope": "/",
+  "scope": "/Qr-connect/",
   "short_name": "Qr Connect",
-  "start_url": "/",
+  "start_url": "/Qr-connect/",
   "theme_color": "#096135",
   "description": "Qr connect App",
   "icons": [
